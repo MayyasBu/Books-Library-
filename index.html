@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My book library</title>
+<meta name="description" content="My book library by Mayyas: a bookshelf of owned, online, read and unread books, sorted by series and author.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@zxing/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self' https://api.github.com https://openlibrary.org https://www.googleapis.com; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%234a2c1a'/%3E%3Cpath d='M7 8h5v17H7z' fill='%23d9b566'/%3E%3Cpath d='M13 6h5v19h-5z' fill='%23a54a55'/%3E%3Cpath d='M19 9h6v16h-6z' fill='%238b9a6a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=EB+Garamond:wght@500;600;700&family=Amiri:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#efe3cd;--ink:#3b2314;--card:#fbf5e9;--wood:#4a2c1a;--wood2:#6b4329;--back:#d8c3a0;--gold:#d9b566;--hot:#7a2e35;--onhot:#fdf6e8;--line:#3b231438}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.45 "EB Garamond",Amiri,Georgia,serif;overflow-x:clip}
+main{max-width:1100px;margin:auto;padding:0 16px 120px}
+h1{font:700 clamp(38px,9vw,56px)/1.05 "Cormorant Garamond",Amiri,Georgia,serif;margin:0}
+h2{font:700 28px/1.15 "Cormorant Garamond",Amiri,Georgia,serif;margin:0;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:var(--card);cursor:pointer}
+input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.main{background:var(--wood);color:var(--onhot);font-weight:700}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="ro"><main>
+<style>
+header{margin:0 calc(50% - 50vw) 20px;padding:24px max(16px,calc(50vw - 534px)) 22px;color:var(--onhot);border-bottom:5px solid var(--wood2);background:repeating-linear-gradient(91deg,#0000 0 26px,#ffffff0a 26px 28px,#0000 28px 61px,#00000024 61px 62px),var(--wood)}
+#sync{margin:10px 0 0;font-size:15px;color:var(--gold)}
+.by{margin:2px 0 0;font:600 italic 23px/1.2 "Cormorant Garamond",Amiri,Georgia,serif;color:var(--gold)}
+#sum{margin:10px 0 12px}
+#bar{height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.tools{display:flex;gap:8px;margin-bottom:10px}.tools input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+.chips button{display:flex;align-items:center;gap:7px;padding:6px 12px}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+.chips i{width:26px;height:12px;border-radius:2px;border:1.5px solid #6d3a3a;background:#6d3a3a;flex:none}
+i.reading{background:radial-gradient(#0000,#0000),linear-gradient(var(--gold),var(--gold)) 76% 50%/5px 9px no-repeat #6d3a3a!important}i.read{background:radial-gradient(circle at 78% 50%,var(--gold) 3px,#0000 3.6px) #6d3a3a!important}
+</style>
+<header><h1>My book library</h1><p class="by">by Mayyas</p>
+<p id="sum" aria-live="polite">Opening your library…</p>
+<div id="bar"><i></i></div><p id="sync" role="status" hidden></p></header>
+<div class="tools"><input id="q" type="search" placeholder="Search title, author or series" aria-label="Search books"><button id="tie" aria-label="Tie books with a ribbon">Ribbon</button><button id="view">List</button></div>
+<div class="chips" id="chips" role="group" aria-label="Filter books"></div>
+<style>
+#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));grid-auto-flow:dense;gap:24px 16px;align-items:start}
+section{grid-column:1/-1}section.mini{grid-column:auto}section.mini.wide{grid-column:1/-1}
+@media(min-width:700px){section,section.mini.wide{grid-column:span 3}}
+.mini h2{font-size:22px;line-height:1.1}.mini button{display:flex;flex-direction:column;width:100%;padding:0;background:none;border:0;border-radius:8px;text-align:start;font:inherit}
+.mini .nm{display:block;min-height:2.2em;display:flex;align-items:flex-end}.mini.wide .nm{min-height:0}.mini .ct{font:500 15px/1.3 "EB Garamond",Amiri,Georgia,serif;margin:2px 0 7px}
+.case{display:flex;flex-wrap:wrap;gap:0 9px;width:100%;padding:0 7px;border:6px solid var(--wood);border-bottom:0;border-radius:6px 6px 2px 2px;box-shadow:0 4px 9px #3b231440;background:repeating-linear-gradient(#3b231430 0,#0000 9px 56px,var(--wood) 56px 62px),var(--back)}
+.grp{display:flex;align-items:flex-end;gap:2px;height:62px;padding-bottom:6px}
+.grp i{position:relative;display:block;width:14px;border-radius:2px 2px 0 0;background:linear-gradient(#0000 5px,var(--gold) 5px 6px,#0000 6px),linear-gradient(90deg,#0003,#ffffff2b 30%,#0000 60%,#00000038),var(--c)}
+.grp i.rb::before{content:"";position:absolute;left:0;right:0;top:44%;height:5px;background:var(--r)}
+.grp i.t-read::after{content:"";position:absolute;left:calc(50% - 2.5px);bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--gold)}.grp i.t-reading::after{content:"";position:absolute;left:calc(50% - 2px);top:0;width:4px;height:13px;background:var(--gold)}
+.mini:not(.wide) .grp i{width:20px}
+#open{scroll-margin-top:10px;max-width:720px;margin:0 auto 30px;padding:0 8px 10px;border-radius:14px;background:var(--card);border:1.5px solid var(--wood2);box-shadow:0 6px 18px #3b231433}#open>section{max-width:680px;margin:auto}
+#open .top{position:sticky;top:0;z-index:3;margin:0 -8px 4px;padding:12px 14px 8px;background:var(--card);border-radius:14px}#open .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}#open .top button{background:var(--bg)}#open .top .close{background:var(--wood);color:var(--onhot);font-weight:700}
+.mini.on .case{outline:3px solid var(--gold);outline-offset:2px}
+.grow .shelf{animation:grow .28s ease-out;transform-origin:top}@keyframes grow{from{transform:scale(.55);opacity:.2}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:10px}.top h2{flex:1 0 100%}.top p{margin:0;flex:1}
+.top button{padding:6px 12px;font-size:15px}
+.gap{color:var(--hot);font-weight:700}
+.shelf{border:9px solid var(--wood);border-bottom-width:0;border-radius:8px 8px 3px 3px;box-shadow:0 6px 14px #3b231440;background:var(--back)}
+.tier{display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 8px 0;border-bottom:9px solid var(--wood);box-shadow:inset 0 -3px var(--wood2);padding-bottom:3px;background:linear-gradient(#3b231433,#0000 16px)}
+.tier h3{margin:0 0 5px;align-self:flex-start;max-width:100%;padding:2px 12px 3px;border-radius:4px;background:var(--wood);color:var(--gold);font:700 19px/1.25 "Cormorant Garamond",Amiri,Georgia,serif;overflow-wrap:anywhere}.tier:has(h3){padding-top:12px}.list .who{border:0;border-bottom:1.5px solid var(--wood2);padding-top:16px}.who h3{margin:0;font:700 21px/1.3 "Cormorant Garamond",Amiri,Georgia,serif}
+.sp{position:relative;min-height:44px;padding:5px 22px;border:0;border-radius:4px;color:#fdf6e8;background:linear-gradient(90deg,#0000 9px,var(--gold) 9px 10.5px,#0000 10.5px calc(100% - 10.5px),var(--gold) calc(100% - 10.5px) calc(100% - 9px),#0000 calc(100% - 9px)),linear-gradient(#ffffff2b,#0000 35%,#00000038),var(--c);display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.15;text-align:start}
+.sp b{flex:1;font-weight:600;overflow-wrap:anywhere}
+.sp span{flex:none;min-width:14px;font-weight:700;color:#f0d699;text-align:center}
+.sp small{display:block;font-size:14px;font-weight:500;line-height:1.2;color:#f6e3b4}
+.sp.tied em{margin-left:24px}.sp.tied::after{content:"";position:absolute;right:68px;top:0;bottom:0;width:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--r) 72%,#3b2314),color-mix(in srgb,var(--r) 70%,#fff) 30%,var(--r) 65%,color-mix(in srgb,var(--r) 72%,#3b2314));box-shadow:0 0 3px #0006}
+.tier>.sp.tied:not(:first-child){margin-top:6px}.tier h3+.sp.tied{margin-top:0!important}.tier>.sp.tied+.sp:not(.tied){margin-top:6px}
+.bundle{width:100%;display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.bundle:last-child{margin-bottom:0}.bundle .sp.tied+.sp.tied::after{top:-4px}
+.bow button{padding:4px 12px;font-size:15px;background:var(--card)}.picking .bow{margin-right:0;margin-bottom:8px}
+.bow{margin:0 68px 3px 4px;font-size:16px;font-weight:600;line-height:1.2;text-align:end}
+.sp em{flex:none;min-width:36px;text-align:right;font:500 15px/1 "EB Garamond",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.sp b .pad,.row .pad{display:inline-block;vertical-align:-4px;margin-inline-start:8px}
+.sp svg{flex:none;display:block}
+
+.sp.buy span{color:inherit}
+.list{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--line)}
+.list li{display:flex;align-items:center;gap:6px;border-bottom:1.5px solid var(--line)}
+.tick{width:44px;flex:none;padding:0;background:none}.tick svg{display:block;margin:auto}
+.row{flex:1;text-align:start;background:none;padding:10px 4px;overflow-wrap:anywhere}.row small{display:block;font-size:14px;opacity:.8}
+#none{text-align:center;padding:10px 0 30px}#none .shelf{margin-bottom:20px}
+#fab{position:fixed;bottom:18px;right:max(16px,calc(50vw - 534px));display:flex;gap:10px}#fab button{min-height:54px;padding:0 20px;border-radius:27px;font-size:18px;box-shadow:0 4px 0 #2b123655}#scan{background:var(--card);border:2px solid var(--wood);font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;z-index:5}#toast span{flex:1}#toast button{color:var(--ink)}
+</style>
+<div id="none" hidden><div class="shelf" id="ghost"></div><h2 id="nt"></h2><p id="np"></p></div>
+<div id="lib"><div id="open" hidden></div><div id="out"></div></div>
+<div id="fab"><button id="scan" disabled>Scan</button><button id="add" class="main" disabled>Add books</button></div>
+<style>
+#pick{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--wood);color:var(--onhot);padding:12px max(16px,calc(50vw - 534px)) 18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 -4px 14px #3b231455}#pick p{margin:0;flex:1 1 130px}#pick button{color:var(--ink)}#pick .go{background:var(--gold);font-weight:700}#pick button:disabled{opacity:.55}
+.ro #fab,.ro #tie,.ro [data-all]{display:none}.ro .sp,.ro .row,.ro .tick{cursor:default}
+.picking #fab{display:none}.picking .sp:not(.sel){opacity:.68}.picking .sp.sel{z-index:2;box-shadow:0 0 0 3px #3b2314,0 0 0 6px var(--gold)}.picking .row.sel{background:var(--gold);padding-left:12px}.picking .tick{display:none}
+#sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#sw label{margin:0;position:relative}#sw input{position:absolute;opacity:0;inset:0;height:100%}#sw span{display:block;height:44px;border-radius:8px;border:1.5px solid #3b231466;background:linear-gradient(90deg,#3b231433,#ffffff66 30%,#0000 65%,#3b231433),var(--r)}#sw input:checked+span{outline:3px solid var(--ink);outline-offset:2px}#sw input:focus-visible+span{outline:3px solid var(--hot)}
+</style>
+<div id="pick" hidden><p role="status"></p><button id="pc">Cancel</button><button id="pu">Remove ribbon</button><button id="pn" class="go">Next</button></div>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<style>
+dialog{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:18px;padding:20px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#2a180db0}
+form label{display:block;margin-top:12px;font-weight:700}form small{font-weight:500;display:block;font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:end}
+fieldset{border:0;padding:0;margin:14px 0 0}legend{font-weight:700;padding:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#unrib{margin-top:8px;color:var(--hot);font-weight:700}
+.seg.duo{grid-template-columns:repeat(2,minmax(0,1fr))}.seg label{margin:0;position:relative}.seg input{position:absolute;opacity:0;inset:0;height:100%}
+.seg span{display:grid;place-items:center;min-height:44px;border-radius:10px;background:var(--card)}.seg input:checked+span{background:var(--ink);color:var(--bg)}.seg input:focus-visible+span{outline:3px solid var(--hot)}
+form .own{display:flex;align-items:center;gap:10px;min-height:44px}.own input{width:22px;height:22px;min-height:0;accent-color:var(--hot)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.act .main{flex:1}#del{color:var(--hot);font-weight:700}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="f"><h2 id="dt">Add books</h2><p id="note" hidden></p>
+<label for="f-title"><span id="tl">Titles</span><small id="th">One title per line adds several at once.</small></label><textarea id="f-title" rows="3" dir="auto" required></textarea>
+<div class="two"><div><label for="f-author">Author</label><input id="f-author" list="authors" dir="auto" autocomplete="off"></div><div><label for="f-year">Year</label><input id="f-year" type="number" min="0" max="2100" step="1" inputmode="numeric"></div></div>
+<div class="two"><div><label for="f-series">Series<small>Leave empty for a standalone book.</small></label><input id="f-series" list="seriesl" dir="auto" autocomplete="off"></div>
+<div><label for="f-num" id="nl">Book no.</label><input id="f-num" type="number" min="0" step="any" inputmode="decimal"></div></div>
+<label for="f-world">Ribbon<small>Optional. Books with the same ribbon name are tied together.</small></label><input id="f-world" list="worlds" dir="auto" autocomplete="off"><button type="button" id="unrib" hidden>Remove ribbon</button><datalist id="worlds"></datalist><datalist id="authors"></datalist><datalist id="seriesl"></datalist>
+<fieldset><legend>Format</legend><div class="seg duo"><label><input type="radio" name="fm" id="m-physical" value="physical" checked><span>Physical</span></label><label><input type="radio" name="fm" id="m-online" value="online"><span>Online</span></label></div></fieldset>
+<fieldset><legend>Status</legend><div class="seg"><label><input type="radio" name="st" id="s-unread" value="unread" checked><span>Unread</span></label><label><input type="radio" name="st" id="s-reading" value="reading"><span>Reading</span></label><label><input type="radio" name="st" id="s-read" value="read"><span>Read</span></label></div></fieldset>
+<label class="own"><input type="checkbox" id="f-own" checked>I own this book</label>
+<div class="act"><button type="button" id="del">Remove</button><button type="button" id="cancel">Cancel</button><button class="main" id="save">Save</button></div>
+</form></dialog>
+<style>#note{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--card)}#sd p{margin:8px 0 14px}#shoot{width:100%;min-height:54px;font-size:18px}#sd form{margin-top:6px}#sm:not(:empty){font-weight:700}</style>
+<dialog id="rd" aria-labelledby="rh"><form id="rf"><h2 id="rh">Tie with a ribbon</h2><label for="r-name">Ribbon name<small>Use an existing name to add to that ribbon.</small></label><input id="r-name" list="worlds" dir="auto" autocomplete="off" required maxlength="80"><fieldset><legend>Colour</legend><div id="sw"></div></fieldset><div class="act"><button type="button" id="rx">Back</button><button class="main">Tie books</button></div></form></dialog>
+<dialog id="sd" aria-labelledby="sh"><h2 id="sh">Scan a book</h2><p>Take a clear, close photo of the barcode on the back. You can also type the number under it.</p>
+<input type="file" id="photo" accept="image/*" hidden><button id="shoot" class="main">Take or choose a photo</button>
+<form id="sf"><label for="f-isbn">Or type the ISBN</label><div class="two"><input id="f-isbn" inputmode="numeric" autocomplete="off" placeholder="978…"><button>Look up</button></div></form>
+<p id="sm" role="status"></p><button id="sx">Cancel</button></dialog>
+<style>footer{margin-top:44px;text-align:center}footer button{font-size:15px;background:none;text-decoration:underline}#gd small a{color:var(--hot)}#gm:not(:empty){font-weight:700}</style>
+<footer><button id="who">Owner sign-in</button></footer>
+<dialog id="gd" aria-labelledby="gh"><form id="gf"><h2 id="gh">Owner sign-in</h2><p id="gp">Only for editing this library. Visitors don't need it.</p>
+<div class="two" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="g-owner">GitHub username</label><input id="g-owner" autocapitalize="none" autocomplete="off" required></div><div><label for="g-repo">Repository</label><input id="g-repo" autocapitalize="none" autocomplete="off" required></div></div>
+<label for="g-token">Access token<small>It stays in this browser and is sent only to GitHub. Don't sign in on a shared device.</small></label><input id="g-token" type="password" autocomplete="off" required>
+<p id="gm" role="status"></p><div class="act"><button type="button" id="gx">Cancel</button><button class="main">Sign in</button></div></form></dialog>
+</main>
+<script type="application/json" id="seed">{"3c0s2uaqa5seqzkb39rg":{"added":1798787911928,"author":"Lindsay Hameroff","isbn":"9781250902917","num":null,"owned":true,"series":"","status":"read","title":"Till There Was You","year":2024},"5iyb8jh93mxp4a7hkyng":{"added":1798787888311,"author":"Ann Liang","isbn":"9780702324321","num":null,"owned":true,"series":"","status":"read","title":"I Hope This Doesn't Find You","year":2024},"gr10032672":{"added":1798788600058,"author":"Vanessa Diffenbaugh","isbn":"9780345525543","num":null,"owned":true,"series":"","status":"unread","title":"The Language of Flowers","year":2011},"gr108519097":{"added":1798788600013,"author":"Elsie Silver","isbn":"9780349437705","num":3,"owned":true,"series":"Chestnut Springs","status":"unread","title":"Powerless","year":2023},"gr108519099":{"added":1798788600012,"author":"Elsie Silver","isbn":"9780349437682","num":2,"owned":true,"series":"Chestnut Springs","status":"unread","title":"Heartless","year":2022},"gr108519100":{"added":1798788600011,"author":"Elsie Silver","isbn":"9780349437675","num":1,"owned":true,"series":"Chestnut Springs","status":"unread","title":"Flawless","year":2022},"gr124933932":{"added":1798788600014,"author":"Elsie Silver","isbn":"9780349437729","num":4,"owned":true,"series":"Chestnut Springs","status":"unread","title":"Reckless","year":2023},"gr139391940":{"added":1798788600060,"author":"Laurie Gilmore","isbn":"9780008610661","num":1,"owned":true,"series":"Dream Harbor","status":"unread","title":"The Pumpkin Spice Café","year":2023},"gr169690624":{"added":1798788600066,"author":"Liana Cincotti","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"Picking Daisies on Sundays","status":"read","title":"Picking Daisies on Sundays","world":"","year":2023},"gr175740760":{"added":1798788600022,"author":"Lauren Asher","isbn":"9780349437989","num":1,"owned":true,"series":"Lakefront Billionaires","status":"unread","title":"Love Redesigned","year":2023},"gr194802722":{"added":1798788600069,"author":"Emily Henry","format":"online","num":null,"owned":false,"series":"","status":"unread","title":"Funny Story","year":2024},"gr195847873":{"added":1798788600025,"author":"Liz Tomforde","isbn":"9781399728546","num":1,"owned":true,"series":"Windy City","status":"unread","title":"Mile High","year":2022},"gr195847882":{"added":1798788600026,"author":"Liz Tomforde","isbn":"9781399728560","num":2,"owned":true,"series":"Windy City","status":"unread","title":"The Right Move","year":2023},"gr196241667":{"added":1798788600061,"author":"Laurie Gilmore","num":2,"owned":true,"series":"Dream Harbor","status":"unread","title":"The Cinnamon Bun Book Store","year":2024},"gr199214184":{"added":1798788600018,"author":"Ana Huang","num":3,"owned":true,"series":"Kings of Sin","status":"unread","title":"King of Greed","year":2023},"gr199913897":{"added":1798788600007,"author":"Becka Mack","isbn":"9781668059227","num":3,"owned":true,"series":"Playing for Keeps","status":"read","title":"Unravel Me","year":2023},"gr199913902":{"added":1798788600006,"author":"Becka Mack","isbn":"9781668059203","num":2,"owned":true,"series":"Playing for Keeps","status":"read","title":"Play with Me","year":2022},"gr200862972":{"added":1798788600015,"author":"Elsie Silver","isbn":"9780349437743","num":5,"owned":true,"series":"Chestnut Springs","status":"unread","title":"Hopeless","year":2023},"gr201205504":{"added":1798788600027,"author":"Liz Tomforde","isbn":"9781399728591","num":3,"owned":true,"series":"Windy City","status":"unread","title":"Caught Up","year":2023},"gr203382694":{"added":1798788600019,"author":"Ana Huang","isbn":"9780349436371","num":4,"owned":true,"series":"Kings of Sin","status":"unread","title":"King of Sloth","year":2024},"gr203382791":{"added":1798788600035,"author":"Beth O'Leary","isbn":"9781529418262","num":null,"owned":true,"series":"","status":"unread","title":"The Wake-Up Call","year":2023},"gr203382953":{"added":1798788600023,"author":"Lauren Asher","isbn":"9780349437996","num":2,"owned":true,"series":"Lakefront Billionaires","status":"unread","title":"Love Unwritten","year":2024},"gr206318178":{"added":1798788600062,"author":"Laurie Gilmore","isbn":"9780008610739","num":3,"owned":true,"series":"Dream Harbor","status":"unread","title":"The Christmas Tree Farm","year":2024},"gr208457093":{"added":1798788600008,"author":"Becka Mack","format":"online","num":4,"owned":false,"series":"Playing for Keeps","status":"read","title":"Fall with Me","year":2024},"gr211164792":{"added":1798788600051,"author":"Sarah Adams","isbn":"9780593723692","num":3,"owned":true,"series":"When in Rome","status":"unread","title":"Beg, Borrow, or Steal","year":2025},"gr211282875":{"added":1798788600044,"author":"Elsie Silver","isbn":"9780349441634","num":1,"owned":true,"series":"Rose Hill","status":"unread","title":"Wild Love","year":2024},"gr212492013":{"added":1798788600030,"author":"Ana Huang","isbn":"9781420517361","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"Gods of the Game","status":"unread","title":"The Striker","world":"","year":2024},"gr212808709":{"added":1798788600048,"author":"Ali Hazelwood","num":null,"owned":true,"series":"","status":"unread","title":"Deep End","world":"The Love Hypothesis world","year":2025},"gr213186396":{"added":1798788600063,"author":"Laurie Gilmore","isbn":"9780008713348","num":4,"owned":true,"series":"Dream Harbor","status":"unread","title":"The Strawberry Patch Pancake House","year":2025},"gr213924300":{"added":1798788600041,"author":"Lauren Asher","isbn":"9780349433448","num":1,"owned":true,"series":"Dreamland Billionaires","status":"unread","title":"The Fine Print","year":2021},"gr214085967":{"added":1798788600032,"author":"Lynn Painter","isbn":"9781398536517","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"Better Than the Movies","status":"unread","title":"Better Than the Movies","world":"","year":2021},"gr216757451":{"added":1798788600028,"author":"Liz Tomforde","isbn":"9781399728614","num":4,"owned":true,"series":"Windy City","status":"unread","title":"Play Along","year":2024},"gr219778169":{"added":1798788600045,"author":"Elsie Silver","isbn":"9780349441641","num":2,"owned":true,"series":"Rose Hill","status":"unread","title":"Wild Eyes","year":2024},"gr220458655":{"added":1798788600067,"author":"Lynn Painter","isbn":"9780593638033","num":null,"owned":true,"series":"","status":"unread","title":"Maid for Each Other","year":2025},"gr220973536":{"added":1798788600010,"author":"Liana Cincotti","isbn":"9798335570060","num":null,"owned":true,"series":"","status":"read","title":"Don't Be In Love","year":2022},"gr221114363":{"added":1798788600042,"author":"Lauren Asher","isbn":"9780349433455","num":2,"owned":true,"series":"Dreamland Billionaires","status":"unread","title":"Terms and Conditions","year":2022},"gr222490389":{"added":1798788600059,"author":"SenLinYu","isbn":"9780593972700","num":null,"owned":true,"series":"","status":"unread","title":"Alchemised","year":2025},"gr222532800":{"added":1798788600024,"author":"Lauren Asher","isbn":"9780349438016","num":3,"owned":true,"series":"Lakefront Billionaires","status":"unread","title":"Love Arranged","year":2025},"gr228691356":{"added":1798788600065,"author":"Ali Hazelwood","isbn":"9798217188123","noRibbon":true,"num":2,"owned":true,"ribbon":null,"series":"Not in Love","status":"read","title":"Problematic Summer Romance","world":"","year":2025},"gr230186826":{"added":1798788600047,"author":"Elsie Silver","isbn":"9780349441696","num":4,"owned":true,"series":"Rose Hill","status":"unread","title":"Wild Card","year":2025},"gr230934780":{"added":1798788600046,"author":"Elsie Silver","isbn":"9780349441672","num":3,"owned":true,"series":"Rose Hill","status":"unread","title":"Wild Side","year":2025},"gr231224345":{"added":1798788600009,"author":"Becka Mack","format":"online","isbn":"9781668061756","num":5,"owned":false,"series":"Playing for Keeps","status":"read","title":"Breathe with Me","year":2025},"gr234737234":{"added":1798788600029,"author":"Liz Tomforde","isbn":"9781399746427","num":5,"owned":true,"series":"Windy City","status":"unread","title":"Rewind It Back","year":2025},"gr243338850":{"added":1798788600068,"author":"Mayumi Nagano","isbn":"9781529435320","num":null,"owned":true,"series":"","status":"unread","title":"Diary of a Cat","year":2012},"gr34748939":{"added":1798788600031,"author":"Jenna Evans Welch","num":null,"owned":true,"series":"","status":"unread","title":"Love & Gelato","year":2016},"gr39083635":{"added":1798788600036,"author":"Danielle Lori","isbn":"9781721284443","num":1,"owned":true,"series":"Made","status":"unread","title":"The Sweetest Oblivion","year":2018},"gr45186065":{"added":1798788600037,"author":"Danielle Lori","isbn":"9781093765007","num":2,"owned":true,"series":"Made","status":"unread","title":"The Maddest Obsession","year":2019},"gr53086843":{"added":1798788600034,"author":"Dustin Thao","isbn":"9781250762030","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"You've Reached Sam","status":"unread","title":"You've Reached Sam","world":"","year":2021},"gr53977568":{"added":1798788600064,"author":"Sarah Adams","noRibbon":true,"num":2,"owned":true,"ribbon":null,"series":"It Happened in Charleston","status":"read","title":"The Enemy","world":"","year":2020},"gr54326395":{"added":1798788600056,"author":"Sara Desai","isbn":"9780593100585","noRibbon":true,"num":2,"owned":true,"ribbon":null,"series":"Marriage Game","status":"unread","title":"The Dating Plan","world":"","year":2021},"gr56422697":{"added":1798788600038,"author":"Danielle Lori","isbn":"9798580938387","num":3,"owned":true,"series":"Made","status":"unread","title":"The Darkest Temptation","year":2020},"gr56732449":{"added":1798788600053,"author":"Ali Hazelwood","isbn":"9780593336823","num":1,"owned":true,"series":"The Love Hypothesis","status":"unread","title":"The Love Hypothesis","world":"The Love Hypothesis world","year":2021},"gr58100280":{"added":1798788600054,"author":"Sarah Adams","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"The Cheat Sheet","status":"unread","title":"The Cheat Sheet","world":"","year":2021},"gr58419108":{"added":1798788600039,"author":"Lynn Painter","num":null,"owned":true,"series":"","status":"read","title":"Mr. Wrong Number","year":2022},"gr60040033":{"added":1798788600005,"author":"Becka Mack","format":"online","num":1,"owned":false,"series":"Playing for Keeps","status":"read","title":"Consider Me","year":2022},"gr60092579":{"added":1798788600049,"author":"Sarah Adams","isbn":"9780593500781","num":1,"owned":true,"series":"When in Rome","status":"read","title":"When in Rome","year":2022},"gr60115686":{"added":1798788600021,"author":"Ali Hazelwood","isbn":"9781408725771","num":null,"owned":true,"series":"","status":"unread","title":"Love on the Brain","world":"The Love Hypothesis world","year":2022},"gr61326735":{"added":1798788600020,"author":"Ali Hazelwood","isbn":"9781408725795","num":null,"owned":true,"series":"","status":"unread","title":"Love, Theoretically","world":"The Love Hypothesis world","year":2023},"gr61327470":{"added":1798788600040,"author":"Lynn Painter","isbn":"9780593437285","num":null,"owned":true,"series":"","status":"unread","title":"The Love Wager","year":2023},"gr61897968":{"added":1798788600050,"author":"Sarah Adams","isbn":"9780593500804","num":2,"owned":true,"series":"When in Rome","status":"reading","title":"Practice Makes Perfect","year":2023},"gr62056013":{"added":1798788600002,"author":"Ana Huang","format":"online","isbn":"9781728274874","num":2,"owned":false,"series":"Twisted","status":"read","title":"Twisted Games","year":2021},"gr62056935":{"added":1798788600003,"author":"Ana Huang","format":"online","isbn":"9781728274881","num":3,"owned":false,"series":"Twisted","status":"read","title":"Twisted Hate","year":2022},"gr62057697":{"added":1798788600001,"author":"Ana Huang","format":"online","isbn":"9781728274867","num":1,"owned":false,"series":"Twisted","status":"read","title":"Twisted Love","year":2021},"gr62058385":{"added":1798788600004,"author":"Ana Huang","format":"online","isbn":"9781728274898","num":4,"owned":false,"series":"Twisted","status":"read","title":"Twisted Lies","year":2022},"gr62627512":{"added":1798788600052,"author":"Colleen Hoover","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"It Ends with Us","status":"unread","title":"It Ends with Us","world":"","year":2016},"gr62802896":{"added":1798788600016,"author":"Ana Huang","num":1,"owned":true,"series":"Kings of Sin","status":"unread","title":"King of Wrath","year":2022},"gr62926938":{"added":1798788600057,"author":"Ashley Poston","num":null,"owned":true,"series":"","status":"unread","title":"The Seven Year Slip","year":2023},"gr63270847":{"added":1798788600043,"author":"Lauren Asher","isbn":"9780349433479","num":3,"owned":true,"series":"Dreamland Billionaires","status":"unread","title":"Final Offer","year":2023},"gr66098754":{"added":1798788600033,"author":"Ann Liang","isbn":"9781335005984","num":null,"owned":true,"series":"","status":"unread","title":"If You Could See the Sun","year":2022},"gr75491230":{"added":1798788600017,"author":"Ana Huang","num":2,"owned":true,"series":"Kings of Sin","status":"unread","title":"King of Pride","year":2023},"gr75513900":{"added":1798788600055,"author":"Lauren Roberts","noRibbon":true,"num":1,"owned":true,"ribbon":null,"series":"The Powerless Trilogy","status":"unread","title":"Powerless","world":"","year":2023}}</script>
+<script>{
+// ---- storage: books.json in this GitHub repository ----
+// Visitors read books.json. The owner signs in with a GitHub token (kept only in this browser) and edits are committed to books.json.
+const SEED=JSON.parse(document.getElementById('seed').textContent);
+const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{return null}};
+const guess=(()=>{const h=location.hostname,o=h.endsWith('.github.io')?h.slice(0,-10):'',p=location.pathname.split('/').filter(x=>x&&!/\.html?$/.test(x))[0];return{owner:o,repo:p||(o?h:'')}})();
+const acct=(()=>{try{return JSON.parse(mem('lib-gh'))}catch{return null}})();
+const store=(()=>{
+  let data=new Map(),pend=new Map(),subs=[],timer,busy=false;
+  const key='lib-pending:'+guess.owner+'/'+guess.repo;
+  try{pend=new Map(JSON.parse(mem(key))||[])}catch{}
+  const say=t=>{const e=document.getElementById('sync');e.textContent=t;e.hidden=!t};
+  const fire=()=>{const docs=[...data].map(([id,d])=>({id,data:()=>d}));subs.forEach(f=>f({docs,metadata:{fromCache:false}}))};
+  const lay=()=>{for(const [id,d] of pend)d?data.set(id,d):data.delete(id)};
+  const api=(path,o={})=>fetch(`https://api.github.com/repos/${acct.owner}/${acct.repo}${path}`,{cache:'no-store',...o,headers:{Authorization:'Bearer '+acct.token,Accept:'application/vnd.github+json',...(o.headers||{})}});
+  const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+  const enc=t=>{let s='';for(const b of new TextEncoder().encode(t))s+=String.fromCharCode(b);return btoa(s)};
+  const why=s=>s===401?'GitHub sign-in expired. Sign out, then sign in with a new token.':s===403||s===404?'GitHub refused the save. The token needs Contents: Read and write for this repository.':'GitHub could not save.';
+  async function latest(){const r=await api('/contents/books.json');if(r.status===404)return{sha:undefined,books:SEED};if(!r.ok)throw{status:r.status};const j=await r.json();return{sha:j.sha,books:JSON.parse(dec(j.content))}}
+  async function push(tries=0){
+    if(busy||!pend.size)return;busy=true;say('Saving to GitHub…');const batch=new Map(pend);let again=0;
+    try{const cur=await latest(),m=new Map(Object.entries(cur.books));for(const [id,d] of batch)d?m.set(id,d):m.delete(id);
+      const r=await api('/contents/books.json',{method:'PUT',body:JSON.stringify({message:'Update my book library',content:enc(JSON.stringify(Object.fromEntries(m),null,1)),...(cur.sha?{sha:cur.sha}:{})})});
+      if((r.status===409||r.status===422)&&tries<3)again=1;else if(!r.ok)throw{status:r.status};
+      else{for(const [id,d] of batch)if(pend.get(id)===d)pend.delete(id);mem(key,JSON.stringify([...pend]));data=m;lay();fire();say(pend.size?'Saving to GitHub…':'Saved to GitHub. Visitors see it in a minute or two.')}
+    }catch(e){say((e?.status?why(e.status):'No connection to GitHub.')+' Your changes are kept in this browser.');if(!e?.status){clearTimeout(timer);timer=setTimeout(()=>push(),30000)}busy=false;return}
+    busy=false;if(again)setTimeout(()=>push(tries+1),800);else if(pend.size)push()}
+  const put=async(id,d)=>{if(!acct)throw{code:'signed_out'};d?data.set(id,d):data.delete(id);pend.set(id,d);mem(key,JSON.stringify([...pend]));fire();say('Saving to GitHub…');clearTimeout(timer);timer=setTimeout(()=>push(),1200)};
+  const doc=(id=crypto.randomUUID())=>({id,set:d=>put(id,{...d}),update:d=>put(id,{...data.get(id),...d}),delete:()=>put(id,null)});
+  addEventListener('online',()=>acct&&push());
+  return{collection:()=>({doc,add:async d=>{const r=doc();await r.set(d);return r},onSnapshot(f){subs.push(f);(async()=>{let b=null;
+    if(acct)try{b=(await latest()).books}catch(e){say(e?.status?why(e.status):'No connection to GitHub.')}
+    if(!b)try{const r=await fetch('books.json?t='+Date.now(),{cache:'no-store'});if(r.ok)b=await r.json()}catch{}
+    data=new Map(Object.entries(b||SEED));if(acct){lay();if(pend.size)push()}fire()})()}})}})();
+// book details by ISBN from Open Library, then Google Books
+async function findBook(code,signal){
+  const get=async u=>{const r=await fetch(u,{signal});if(!r.ok)throw 0;return r.json()};let d=null,failed=0;
+  try{const x=(await get(`https://openlibrary.org/search.json?isbn=${code}&fields=title,author_name,first_publish_year&limit=1`)).docs?.[0];if(x?.title)d={title:x.title,author:x.author_name?.[0]||'',year:x.first_publish_year}}catch{failed++}
+  if(signal.aborted)return null;
+  if(!d?.author||!d.year)try{const v=(await get(`https://www.googleapis.com/books/v1/volumes?q=isbn:${code}`)).items?.[0]?.volumeInfo;if(v?.title)d={title:d?.title||v.title,author:d?.author||v.authors?.[0]||'',year:d?.year||parseInt(v.publishedDate)||null}}catch{failed++}
+  if(!d){if(failed===2)throw 0;return null}
+  const m=d.title.match(/^(.*?)\s*\((.+?),?\s*(?:#|Book )(\d+(?:\.\d+)?)\)$/i);return m?{...d,title:m[1],series:m[2],number:+m[3]}:d}
+
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// book colours: burgundy, olive, slate blue, caramel, dusty rose, moss, plum, antique gold
+const COL=['#6e2b35','#62613a','#3f5063','#94562f','#98564f','#4c5a44','#5b3b50','#83622a'],PER=6;
+const TICK='<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#d9b566"/><path d="M5 9.4l2.8 2.8L13 6.5" fill="none" stroke="#3b2314" stroke-width="2"/></svg>';
+const PAD='<svg class="pad" width="15" height="20" viewBox="0 0 15 20" role="img" aria-label="Online book"><rect x=".8" y=".8" width="13.4" height="18.4" rx="2.4" fill="#3b2314" stroke="#fbf5e9" stroke-width="1.3"/><rect x="3" y="3" width="9" height="11.5" rx=".6" fill="#fbf5e9"/><path d="M4.6 5.8h5.8M4.6 8.2h5.8M4.6 10.6h3.8" stroke="#3b2314"/><circle cx="7.5" cy="16.8" r="1" fill="#fbf5e9"/></svg>';
+const MARK='<svg width="18" height="20" viewBox="0 0 18 20"><path d="M3 1h12v18l-6-5-6 5z" fill="#d9b566"/></svg>';
+// ribbon colours, one per series or shared world
+const RNAME=['Cream','Sky blue','Pink','Sage','Lavender','Gold','Coral','Mint','Silver','Blue','Orchid','Lime'];
+const RIB=['#f6e6bd','#9fcbe6','#f2b3bd','#bcd49a','#cdb8ec','#f0c04a','#f08f72','#8fd6c2','#dcdde0','#8fa6ee','#df8fcf','#d9dc6a'];
+const WIDE=[100,100,100,100,100,100];
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7),key=s=>(s||'').trim().toLowerCase();
+const F=[['all','All'],['own','Owned'],['online','Online'],['unread','Unread'],['reading','Reading'],['read','Read']];
+let db,books=[],loaded=false,filter='all',view='shelf',edit=null,undo=null,tt,isbn='',ctl=null,picking=false,sel=new Set(),openK='',grown='';
+try{view=localStorage.getItem('lib-view')||view}catch{}
+const ONE='\u0001',kind=b=>b.status,has=(b,f)=>f==='all'||(f==='own'?b.owned!==false:f==='online'?b.format==='online':kind(b)===f);
+const nl=b=>b.num==null?'':b.num;
+$('ghost').innerHTML='<div class="tier">'+[3,2,1,0].map(i=>`<div class="sp" style="--c:${COL[i]};width:${WIDE[i]}%"></div>`).join('')+'</div>';
+
+function toast(m,u,l='Undo'){undo=u;$('undo').textContent=l;$('toast').firstElementChild.textContent=m;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
+async function run(fn){try{await fn();return true}catch(e){toast(e?.code==='quota_exceeded'?'The library is full. Remove some books first.':'That did not save. Check your connection and try again.');return false}}
+const ref=id=>db.collection('books').doc(id);
+
+const ribOf=w=>books.find(b=>key(b.world)===key(w)&&RIB[b.ribbon])?.ribbon;
+function draw(){
+  const own=books.filter(b=>b.owned!==false),lib=books,rd=lib.filter(b=>b.status==='read').length,q=key($('q').value);
+  if(loaded){$('sum').textContent=lib.length?`${own.length} owned, ${rd} read, ${lib.length-rd} still to finish`:'No owned books yet';$('bar').firstElementChild.style.width=(lib.length?rd/lib.length*100:0)+'%'}
+  $('chips').innerHTML=F.map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter===k}">${k==='online'?PAD:k==='all'||k==='own'?'':`<i class="${k}"></i>`}${l} ${books.filter(b=>has(b,k)).length}</button>`).join('');
+  $('view').textContent=view==='shelf'?'List':'Shelves';
+  const g=new Map();
+  for(const b of books){const k=key(b.series);if(!g.has(k))g.set(k,{name:(b.series||'').trim(),all:[]});g.get(k).all.push(b)}
+  // standalone books and series with a single book share one bookcase, grouped by author
+  const one=[...g].filter(([k,x])=>!k||x.all.length===1);
+  if(one.length){for(const [k] of one)g.delete(k);g.set(ONE,{name:'More books by author',all:one.flatMap(x=>x[1].all)})}
+  const rank=k=>k===''?2:k===ONE?1:0,gs=[...g].sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b,undefined,{numeric:true}));let n=0;
+  let panel='';
+  $('out').innerHTML=gs.map(([k0,s],gi)=>{const k=k0===ONE?'':k0;
+    const v=s.all.filter(b=>has(b,filter)&&(!q||key([b.title,b.author,b.series,b.world].join(' ')).includes(q)));
+    if(!v.length)return'';n+=v.length;
+    const au=b=>(b.author||'').trim();
+    // ribbons: books with the same ribbon name stay together within an author, placed by their oldest book
+    const rl=k?[]:[...new Set([...s.all].sort((a,b)=>au(a).localeCompare(au(b))||(a.year??1e9)-(b.year??1e9)||a.title.localeCompare(b.title)).filter(b=>b.series&&!key(b.world||(typeof b.noRibbon==='string'?b.noRibbon:'')).startsWith(key(b.series))).map(b=>key(b.series)))],
+      rc=b=>b.world?`--r:${RIB[ribOf(b.world)??0]};`:!k&&b.series?`--r:${RIB[1+rl.indexOf(key(b.series))%(RIB.length-1)]};`:'';
+    const wk=b=>b.world?(k?'':key(b.author))+'|'+key(b.world):'',wc=new Map();
+    for(const b of v){const w=wk(b);if(w){const o=wc.get(w)||{n:0,y:1e9};o.n++;o.y=Math.min(o.y,b.year??1e9);wc.set(w,o)}}
+    const tied=wk,wy=b=>tied(b)?wc.get(wk(b)).y:b.year??1e9;
+    v.sort((a,b)=>(k?0:!au(a)-!au(b)||au(a).localeCompare(au(b))||wy(a)-wy(b)||tied(a).localeCompare(tied(b))||(a.year??1e9)-(b.year??1e9))||(k?(a.num??1e9)-(b.num??1e9):0)||a.title.localeCompare(b.title,undefined,{numeric:true}));
+    const o=s.all,r=o.filter(b=>b.status==='read').length;
+    const ns=new Set(o.map(b=>b.num)),mx=Math.min(300,Math.max(0,...s.all.map(b=>b.num||0))),miss=[];
+    if(k)for(let i=1;i<=mx;i++)if(!ns.has(i))miss.push(i);
+    const c=COL[gi%COL.length],by=new Map();
+    for(const b of v){const a=k?'':key(b.author);if(!by.has(a))by.set(a,[]);by.get(a).push(b)}
+    const sets=[...by.values()],plate=x=>k?'':`<h3 dir="auto">${esc(au(x[0])||'Author not added')}</h3>`;
+    const small=view==='shelf'&&!q&&!picking;
+    const mini=()=>`<section class="mini${k?'':' wide'}${openK===k0?' on':''}"><h2><button data-open="${esc(k0)}" aria-expanded="${openK===k0}"><span class="nm" dir="auto">${esc(s.name)}</span><span class="ct">${r} of ${o.length} read</span><span class="case" aria-hidden="true">${sets.map((x,ai)=>`<span class="grp">${x.map((b,i)=>{const cc=k?c:COL[ai%COL.length],rb=b.world||!k&&b.series&&!b.noRibbon;return `<i class="t-${kind(b)}${rb?' rb':''}" style="${rc(b)}--c:${i%2?`color-mix(in srgb,${cc} 86%,#f3dfba)`:cc};height:${37+hash(b.title)%12}px"></i>`}).join('')}</span>`).join('')}</span></button></h2></section>`;
+    const full=()=>`<section${grown===k0?' class="grow"':''}><div class="top"><h2 dir="auto">${esc(s.name)}</h2>${small?`<button class="close" data-open="${esc(k0)}" aria-label="Close ${esc(s.name)}">Close</button>`:''}<p>${r} of ${o.length} read${miss.length?` <span class="gap">Missing no. ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}</span>`:''}</p>${k&&r<o.length?`<button data-all="${esc(k)}">Mark all read</button>`:''}</div>`+
+    (view==='shelf'?`<div class="shelf">${sets.map((x,ai)=>Array.from({length:Math.ceil(x.length/PER)},(_,t)=>`<div class="tier">${t?'':plate(x)}${x.slice(t*PER,t*PER+PER).map((b,j)=>{const i=t*PER+j,cc=k?c:COL[ai%COL.length];const prev=x[i-1],next=x[i+1],w=tied(b),st=w&&(!j||tied(prev)!==w),en=w&&(j===PER-1||!next||tied(next)!==w),sr=!k&&b.series?b.series+(b.num!=null?', book\u00a0'+b.num:''):'';return `${st?`<div class="bundle" style="${rc(b)}"><p class="bow">${picking?`<button data-all-of="${esc(key(b.world))}"><span dir="auto">${esc(b.world)}</span>: select all</button>`:`<span dir="auto">${esc(b.world)}</span>`}</p>`:''}<button class="sp ${kind(b)}${w||sr&&!b.noRibbon?' tied':''}${sel.has(b.id)?' sel':''}" data-id="${esc(b.id)}" style="${rc(b)}--c:${i%2?`color-mix(in srgb,${cc} 91%,#f3dfba)`:cc};width:100%" aria-label="${esc(b.title)}, ${b.status}${b.format==='online'?', online':''}${sel.has(b.id)?', selected':''}">${k&&b.num!=null?`<span>${esc(nl(b))}</span>`:''}<b dir="auto">${esc(b.title)}${b.format==='online'?PAD:''}${sr?`<small dir="auto">${esc(sr)}</small>`:''}</b>${kind(b)==='read'?TICK:b.status==='reading'?MARK:''}${b.year||w||sr?`<em>${b.year||''}</em>`:''}</button>${en?'</div>':''}`}).join('')}</div>`).join('')).join('')}</div>`
+    :`<ul class="list">${sets.map(x=>(k?'':`<li class="who">${plate(x)}</li>`)+x.map(b=>`<li><button class="tick" data-tick="${esc(b.id)}" aria-pressed="${b.status==='read'}" style="background:none!important;color:inherit!important" aria-label="Read: ${esc(b.title)}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="22" height="22" rx="6" ${b.status==='read'?'fill="var(--hot)" stroke="var(--hot)"':''}/>${b.status==='read'?'<path d="M7 13.5l4 4 8-9" stroke="var(--onhot)"/>':''}</svg></button><button class="row${sel.has(b.id)?' sel':''}" data-id="${esc(b.id)}"><span dir="auto">${k&&b.num!=null?esc(nl(b))+'. ':''}${esc(b.title)}${b.format==='online'?PAD:''}</span><small>${[k?b.author:'',!k&&b.series?b.series+(b.num!=null?' no. '+b.num:''):'',b.year?String(b.year):'',b.status==='reading'?'Reading now':'',b.owned===false&&b.format!=='online'?'Not owned':'',tied(b)?'Tied: '+b.world:''].filter(Boolean).map(esc).join(', ')}</small></button></li>`).join('')).join('')}</ul>`)+'</section>';
+    if(!small)return full();if(openK===k0)panel=full();return mini()}).join('');
+  $('open').innerHTML=panel;$('open').hidden=!panel;
+  $('none').hidden=!loaded||n>0;
+  $('nt').textContent=books.length?'No books match':'Your shelves are ready';
+  $('np').textContent=books.length?'Try another filter or search.':document.body.classList.contains('ro')?'No books here yet.':'Tap Add books. You can enter a whole series in one go.';
+  const op=f=>[...new Set(books.map(b=>b[f]).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  $('authors').innerHTML=op('author');$('seriesl').innerHTML=op('series');$('worlds').innerHTML=op('world');
+}
+function open(b){
+  edit=b||null;isbn='';$('note').hidden=true;$('f').reset();$('dt').textContent=b?'Edit book':'Add books';$('tl').textContent=b?'Title':'Titles';$('th').hidden=!!b;
+  $('nl').textContent=b?'Book no.':'First no.';$('f-title').rows=b?2:4;$('del').hidden=!b;$('unrib').hidden=!b||!hasRib(b);
+  if(b){$('f-title').value=b.title;$('f-author').value=b.author||'';$('f-series').value=b.series||'';$('f-num').value=nl(b);$('f-year').value=b.year??'';$('f-world').value=b.world||'';$('s-'+b.status).checked=true;$(b.format==='online'?'m-online':'m-physical').checked=true;$('f-own').checked=b.owned!==false}
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function note(t){$('note').textContent=t;$('note').hidden=!t}
+// ---- scanning ----
+const good=c=>/^97[89]\d{10}$/.test(c)&&[...c].reduce((a,d,i)=>a+d*(i%2?3:1),0)%10===0;
+function norm(v){v=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\dXx]/g,'').toUpperCase();
+  if(/^\d{9}[\dX]$/.test(v)&&[...v].reduce((a,d,i)=>a+(d==='X'?10:+d)*(10-i),0)%11===0){const b='978'+v.slice(0,9);return b+(10-[...b].reduce((a,d,i)=>a+d*(i%2?3:1),0)%10)%10}
+  return good(v)?v:''}
+let zx;const loadZx=()=>zx??=new Promise((y,n)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';e.crossOrigin='anonymous';e.integrity='sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB';e.onload=()=>y(window.ZXing);e.onerror=()=>{zx=null;n()};document.head.append(e)});
+function pic(img,max,turn,crop=1){const W=img.naturalWidth*crop,H=img.naturalHeight*crop,k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k),c=document.createElement('canvas');
+  c.width=turn?h:w;c.height=turn?w:h;const x=c.getContext('2d',{willReadFrequently:true});if(turn){x.translate(h,0);x.rotate(Math.PI/2)}
+  x.drawImage(img,(img.naturalWidth-W)/2,(img.naturalHeight-H)/2,W,H,0,0,w,h);return c}
+async function decode(img,sig){let Z;try{Z=await loadZx()}catch{return''}
+  const hints=new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13]],[Z.DecodeHintType.TRY_HARDER,true]]);
+  for(const crop of [1,.6])for(const max of [1000,1600,700])for(const turn of [0,1]){if(sig.aborted)return'';
+    const c=pic(img,max,turn,crop),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,l=new Uint8ClampedArray(c.width*c.height);
+    for(let i=0;i<l.length;i++)l[i]=(d[i*4]*2+d[i*4+1]*5+d[i*4+2])>>3;
+    const src=new Z.RGBLuminanceSource(l,c.width,c.height);
+    for(const B of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer])try{const t=new Z.MultiFormatReader().decode(new Z.BinaryBitmap(new B(src)),hints).getText();if(good(t))return t}catch{}
+    await new Promise(r=>setTimeout(r))}
+  return''}
+function fill(d,code,msg){$('sd').close();open();isbn=code;if(d){$('f-title').value=String(d.title||'').replace(/\s+/g,' ');$('f-author').value=String(d.author||'');
+    const sr=String(d.series||''),m=books.find(b=>key(b.series)===key(sr));$('f-series').value=m?m.series:sr;$('f-num').value=Number.isFinite(d.number)?d.number:'';$('f-year').value=Number.isInteger(d.year)?d.year:''}note(msg)}
+function owned(code,d){const b=books.find(b=>code&&b.isbn===code||d&&key(b.title)===key(d.title)&&key(b.series)===key(d.series));if(!b)return false;
+  $('sm').textContent=b.format==='online'?`You already have “${b.title}” as an online book.`:b.owned===false?`“${b.title}” is in your library as not owned. Tap it there to mark it as owned.`:`You already have “${b.title}”.`;return true}
+async function look(code){
+  const sig=ctl.signal;if(code&&owned(code))return;
+  if(!code){$('sm').textContent='No barcode found. Try a closer, sharper photo, or type the ISBN.';return}
+  $('sm').textContent=`ISBN ${code}. Looking up the book…`;
+  try{const d=await findBook(code,sig);if(sig.aborted)return;
+    if(!d)return fill(null,code,`No details found for ISBN ${code}. Type the title yourself.`);
+    if(!owned(code,d))fill(d,code,'Found it. Check the details and add the series if it has one.');
+  }catch{if(!sig.aborted)fill(null,code,`The lookup did not work. ISBN ${code} is kept, so you can type the title yourself.`)}}
+const busy=b=>{$('shoot').disabled=b;$('sf').querySelector('button').disabled=b};
+async function job(fn){ctl?.abort();const c=ctl=new AbortController();busy(true);try{await fn(c.signal)}finally{if(ctl===c)busy(false)}}
+function scan(){$('sm').textContent='';$('f-isbn').value='';busy(false);$('sd').showModal()}
+$('scan').onclick=scan;$('shoot').onclick=()=>$('photo').click();
+$('sx').onclick=()=>$('sd').close();$('sd').onclose=()=>{if($('sm').textContent&&!$('dlg').open)ctl?.abort()};
+$('photo').onchange=()=>{const file=$('photo').files[0];$('photo').value='';if(file)job(async sig=>{$('sm').textContent='Reading the barcode…';
+  const u=URL.createObjectURL(file),img=new Image();try{img.src=u;await img.decode()}catch{$('sm').textContent='That photo could not be opened. Try another one.';return}finally{URL.revokeObjectURL(u)}
+  const code=await decode(img,sig);if(!sig.aborted)await look(code)})};
+$('sf').onsubmit=e=>{e.preventDefault();const c=norm($('f-isbn').value);if(!c){$('sm').textContent='That is not a valid ISBN. Check the digits under the barcode.';return}job(()=>look(c))};
+const clean=({id,...d})=>d;
+$('f').onsubmit=async e=>{e.preventDefault();if(!db||$('save').disabled)return;
+  const ts=edit?[$('f-title').value.replace(/\s+/g,' ').trim()]:$('f-title').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!ts[0]){$('f-title').focus();return}
+  const series=$('f-series').value.trim(),n0=$('f-num').value===''?null:+$('f-num').value;
+  const base={world:$('f-world').value.trim(),year:$('f-year').value===''?null:+$('f-year').value,author:$('f-author').value.trim(),series,status:document.querySelector('[name=st]:checked').value,format:document.querySelector('[name=fm]:checked').value,owned:$('f-own').checked};if(isbn&&ts.length===1)base.isbn=isbn;const scanned=!$('note').hidden;
+  base.noRibbon=base.world?false:edit?.world||edit?.noRibbon||false;
+  base.ribbon=base.world?ribOf(base.world)??null:null;
+  $('save').disabled=true;
+  if(edit){const id=edit.id;if(await run(()=>ref(id).update({...base,title:ts[0],num:n0})))$('dlg').close()}
+  else{const have=new Set(books.map(b=>key(b.title)+'|'+key(b.series))),left=[];let ok=0,dup=0,bad=false,next=n0;
+    for(const [i,t] of ts.entries()){const num=n0==null?null:n0+i,h=key(t)+'|'+key(series);
+      if(bad){left.push(t);continue}
+      if(have.has(h)){dup++;continue}
+      if(await run(()=>db.collection('books').add({...base,title:t,num,added:Date.now()+i}))){ok++;have.add(h)}else{bad=true;left.push(t);next=num}}
+    if(bad){$('f-title').value=left.join('\n');$('f-num').value=next??''}
+    else{$('dlg').close();toast(`${ok} added${dup?`, ${dup} already in your library`:''}`,scanned?scan:null,'Scan next')}}
+  $('save').disabled=false};
+$('del').onclick=async()=>{const b=edit;if(await run(()=>ref(b.id).delete())){$('dlg').close();toast(`Removed ${b.title}`,()=>ref(b.id).set(clean(b)))}};
+$('cancel').onclick=()=>$('dlg').close();
+// ---- ribbons ----
+$('sw').innerHTML=RIB.map((c,i)=>`<label><input type="radio" name="rc" id="rc-${i}" value="${i}" aria-label="${RNAME[i]}"><span style="--r:${c}"></span></label>`).join('');
+const hasRib=b=>!!b.world||!!b.series&&!b.noRibbon&&books.filter(x=>key(x.series)===key(b.series)).length===1;
+const chosen=()=>books.filter(b=>sel.has(b.id));
+function bar(){const c=chosen();$('pick').hidden=!picking;document.body.classList.toggle('picking',picking);$('tie').setAttribute('aria-pressed',picking);
+  $('pick').firstElementChild.textContent=c.length?`${c.length} ${c.length===1?'book':'books'} selected`:'Tap the books to tie';$('pn').disabled=!c.length;$('pu').hidden=!c.some(hasRib)}
+function pick(on){picking=on;sel.clear();$('toast').hidden=true;draw();bar()}
+$('tie').onclick=()=>{if(loaded)pick(!picking)};$('pc').onclick=()=>pick(false);
+$('pn').onclick=()=>{const c=chosen(),w=c.find(b=>b.world)?.world,used=new Set(books.filter(b=>b.world).map(b=>ribOf(b.world)??0)),names=new Set(books.map(b=>key(b.world)));
+  let n=1;while(names.has('ribbon '+n))n++;$('r-name').value=w||'Ribbon '+n;
+  const free=RIB.findIndex((_,i)=>!used.has(i));$('rc-'+(w?ribOf(w)??0:Math.max(0,free))).checked=true;$('rd').showModal();if(!w)$('r-name').select()};
+$('r-name').onchange=()=>{const v=$('r-name').value;if(books.some(b=>key(b.world)===key(v)&&key(v)))$('rc-'+(ribOf(v)??0)).checked=true};
+$('rx').onclick=()=>$('rd').close();
+async function setRib(list,data,msg){const old=list.map(b=>[b.id,{world:b.world||'',ribbon:b.ribbon??null,noRibbon:b.noRibbon||false}]);
+  const ok=await run(async()=>{for(const b of list)await ref(b.id).update(typeof data==='function'?data(b):data)});
+  if(ok){const k=key(list[0].series);openK=k&&books.filter(x=>key(x.series)===k).length>1?k:ONE;const was=picking;pick(false);if(was)$('open').scrollIntoView({block:'start'});toast(msg,async()=>{for(const [id,o] of old)await ref(id).update(o)})}return ok}
+$('rf').onsubmit=async e=>{e.preventDefault();const typed=$('r-name').value.trim();if(!typed)return;const go=$('rf').querySelector('.main');if(go.disabled)return;
+  const same=books.filter(b=>key(b.world)===key(typed)),name=same[0]?.world||typed,c=chosen(),all=[...new Set([...c,...same])];
+  go.disabled=true;if(await setRib(all,{noRibbon:false,world:name,ribbon:+document.querySelector('[name=rc]:checked').value},`${c.length} ${c.length===1?'book':'books'} tied with “${name}”`))$('rd').close();go.disabled=false};
+const OFF=b=>({world:'',ribbon:null,noRibbon:b.world||true});
+$('pu').onclick=()=>{const c=chosen().filter(hasRib);setRib(c,OFF,`Ribbon removed from ${c.length} ${c.length===1?'book':'books'}`)};
+$('unrib').onclick=async()=>{const b=edit;if(b&&await setRib([b],OFF,`Ribbon removed from “${b.title}”`))$('dlg').close()};
+$('add').onclick=()=>open();
+$('undo').onclick=()=>{const u=undo;$('toast').hidden=true;if(u===scan)scan();else if(u)run(u)};
+$('q').oninput=draw;
+$('view').onclick=()=>{view=view==='shelf'?'list':'shelf';try{localStorage.setItem('lib-view',view)}catch{}draw()};
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;draw()}};
+$('lib').onclick=async e=>{const op=e.target.closest('[data-open]');
+  if(op){const k=op.dataset.open,on=openK!==k;openK=on?k:'';grown=openK;draw();grown='';
+    const how={behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'},n=[...$('out').querySelectorAll('[data-open]')].find(x=>x.dataset.open===k);
+    if(on){$('open').querySelector('.close')?.focus({preventScroll:true});$('open').scrollIntoView({block:'start',...how})}
+    else{n?.focus({preventScroll:true});n?.scrollIntoView({block:'center',behavior:'auto'})}return}
+  const t=e.target.closest('button');if(!t||!db||document.body.classList.contains('ro'))return;const d=t.dataset;
+  if(picking&&d.allOf){const g=books.filter(b=>key(b.world)===d.allOf),all=g.every(b=>sel.has(b.id));for(const b of g)all?sel.delete(b.id):sel.add(b.id);draw();bar();return}
+  if(picking&&d.id){sel.has(d.id)?sel.delete(d.id):sel.add(d.id);draw();bar();return}
+  if(d.id)open(books.find(b=>b.id===d.id));
+  else if(d.tick){const b=books.find(b=>b.id===d.tick);t.disabled=true;await run(()=>ref(b.id).update({status:b.status==='read'?'unread':'read'}));t.disabled=false}
+  else if(d.all!=null){const s=books.filter(b=>key(b.series)===d.all&&b.status!=='read');t.disabled=true;
+    const set=st=>async()=>{for(const b of s)await ref(b.id).update({status:st||b.status})};
+    if(await run(set('read')))toast(`${s.length} marked read`,set());t.disabled=false}};
+
+// ---- owner sign-in ----
+$('who').textContent=acct?'Sign out':'Owner sign-in';
+$('who').onclick=()=>{if(acct){mem('lib-gh',null);location.reload();return}$('g-owner').value=guess.owner;$('g-repo').value=guess.repo;$('gm').textContent='';$('gd').showModal()};
+$('gx').onclick=()=>$('gd').close();
+$('gf').onsubmit=async e=>{e.preventDefault();const a={owner:$('g-owner').value.trim(),repo:$('g-repo').value.trim(),token:$('g-token').value.trim()},b=$('gf').querySelector('.main');
+  if(!/^[\w.-]+$/.test(a.owner)||!/^[\w.-]+$/.test(a.repo)){$('gm').textContent='Check the username and repository name.';return}
+  b.disabled=true;$('gm').textContent='Checking with GitHub…';
+  try{const r=await fetch(`https://api.github.com/repos/${a.owner}/${a.repo}`,{cache:'no-store',headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json'}});
+    if(r.ok&&(await r.json()).permissions?.push){mem('lib-gh',JSON.stringify(a));if(!mem('lib-gh'))$('gm').textContent='This browser blocks saved sign-ins. Turn off private browsing and try again.';else{location.reload();return}}
+    else $('gm').textContent=r.status===401?'GitHub did not accept that token. Copy it again.':'This token cannot edit that repository. Check both names, and that it has Contents: Read and write.';
+  }catch{$('gm').textContent='GitHub could not be reached. Check your connection.'}b.disabled=false};
+db=store;document.body.classList.toggle('ro',!acct);
+draw();bar();
+db.collection('books').onSnapshot(p=>{
+  books=p.docs.map(d=>{const x=d.data();return{...x,id:d.id,title:String(x.title??'Untitled'),num:typeof x.num==='number'?x.num:null,year:typeof x.year==='number'?x.year:null,status:['read','reading'].includes(x.status)?x.status:'unread'}});
+  loaded=true;$('add').disabled=$('scan').disabled=false;draw();bar()});
+}</script></body></html>
